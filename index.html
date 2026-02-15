@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Миссия: Собрать Любовь ❤️</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;700&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: linear-gradient(180deg, #ffdde1 0%, #ee9ca7 100%);
+            font-family: 'Nunito', sans-serif;
+            touch-action: none; /* Отключаем зум на мобильных */
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100vh;
+        }
+
+        /* Интерфейс поверх канваса */
+        .ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Шкала прогресса */
+        #scoreBoard {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 15px;
+            border: 3px solid #fff;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        #progressBar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff758c, #ff7eb3);
+            transition: width 0.2s;
+        }
+
+        #progressText {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            top: 2px;
+            color: #d63384;
+            font-weight: bold;
+            font-family: 'Pacifico', cursive;
+            text-shadow: 1px 1px 0 #fff;
+        }
+
+        /* Экраны (Старт и Финал) */
+        .screen {
+            pointer-events: auto;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(255, 105, 135, 0.3);
+            max-width: 90%;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        h1 {
+            color: #ff4757;
+            font-family: 'Pacifico', cursive;
+            margin: 0 0 15px 0;
+            font-size: 2rem;
+        }
+
+        p {
+            color: #555;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Nunito', sans-serif;
+            font-weight: bold;
+            transition: transform 0.2s, background 0.2s;
+            box-shadow: 0 5px 15px rgba(255, 71, 87, 0.4);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        /* Кнопки в финале */
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        #noBtn {
+            background: white;
+            color: #ff4757;
+            border: 2px solid #ff4757;
+            position: relative;
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Частицы сердечек в финале */
+        .confetti {
+            position: absolute;
+            color: #ff4757;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(720deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="ui-layer">
+        
+        <div id="scoreBoard" class="hidden">
+            <div id="progressBar"></div>
+            <div id="progressText">Любовь: 0%</div>
+        </div>
+
+        <div id="startScreen" class="screen">
+            <h1>Как ты, жаконя! ☀️</h1>
+            <p>Короче тут надо немного потрудиться<br>Собери все и покажи насколько ты сильно любишь меня</p>
+            <p><i>Двигай мишку влево и вправо, чтобы ловить сердечки ❤️</i></p>
+            <button onclick="startGame()">Начать миссию!</button>
+        </div>
+
+        <div id="questionScreen" class="screen hidden">
+            <img src="https://media.tenor.com/fTTVgygGDh8AAAAi/bear-kiss-bear-kisses.gif" style="width: 150px; border-radius: 10px; margin-bottom: 15px;">
+            <h1>Ты собрала 100% любви!</h1>
+            <p>Теперь у меня к тебе важный вопрос...</p>
+            <h2>Ты будешь моей Валентинкой? 🌹</h2>
+            <div class="btn-group">
+                <button id="yesBtn">ДА, КОНЕЧНО!</button>
+                <button id="noBtn">Нет</button>
+            </div>
+        </div>
+
+        <div id="successScreen" class="screen hidden">
+            <h1>Нуууу вприницпе я так и знал! ❤️</h1>
+            <p>Спасибо что ты со мной, я очень сильно люблю тебя ma valentine!</p>
+            <p>Люблю тебя бесконечно! 🥰</p>
+            <img src="https://media.tenor.com/gUiu1zyxfzYAAAAi/bear-kiss-bear-kisses.gif" style="width: 100%; max-width: 250px; border-radius: 10px;">
+        </div>
+
+    </div>
+
+    <script>
+        // --- НАСТРОЙКИ ИГРЫ ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Состояние игры
+        let gameRunning = false;
+        let score = 0;
+        const maxScore = 30; // Сколько сердечек нужно собрать (30 штук)
+        
+        // Размеры экрана
+        let width, height;
+        
+        // Игрок (Мишка)
+        const player = {
+            x: 0,
+            y: 0,
+            width: 60,
+            height: 60,
+            emoji: "🧸" // Можешь поменять на 🧺 (корзинка) или 🐱 (котик)
+        };
+
+        // Падающие объекты
+        let items = [];
+        const itemEmojis = ["❤️", "💖", "🌹", "💌", "🍬"]; // Что падает
+
+        // --- ИНИЦИАЛИЗАЦИЯ ---
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            player.y = height - 100;
+            player.x = width / 2 - player.width / 2;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- УПРАВЛЕНИЕ ---
+        // Мышь
+        canvas.addEventListener('mousemove', (e) => {
+            if (!gameRunning) return;
+            player.x = e.clientX - player.width / 2;
+        });
+
+        // Сенсор (телефон)
+        canvas.addEventListener('touchmove', (e) => {
+            if (!gameRunning) return;
+            e.preventDefault(); // Чтобы экран не скроллился
+            const touch = e.touches[0];
+            player.x = touch.clientX - player.width / 2;
+        }, { passive: false });
+
+        // --- ЛОГИКА ИГРЫ ---
+        function spawnItem() {
+            if (!gameRunning) return;
+            const size = Math.random() * 20 + 20; // Размер от 20 до 40
+            items.push({
+                x: Math.random() * (width - size),
+                y: -50,
+                size: size,
+                speed: Math.random() * 3 + 2, // Скорость падения
+                emoji: itemEmojis[Math.floor(Math.random() * itemEmojis.length)]
+            });
+            
+            // Запускаем следующий спавн через случайное время
+            if (gameRunning) {
+                setTimeout(spawnItem, Math.random() * 800 + 200);
+            }
+        }
+
+        function update() {
+            if (!gameRunning) return;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. Рисуем Игрока
+            ctx.font = `${player.height}px Arial`;
+            ctx.fillText(player.emoji, player.x, player.y + player.height);
+
+            // 2. Обработка предметов
+            for (let i = 0; i < items.length; i++) {
+                let item = items[i];
+                item.y += item.speed;
+
+                // Рисуем предмет
+                ctx.font = `${item.size}px Arial`;
+                ctx.fillText(item.emoji, item.x, item.y + item.size);
+
+                // Проверка столкновения (Простая)
+                if (
+                    item.x < player.x + player.width &&
+                    item.x + item.size > player.x &&
+                    item.y < player.y + player.height &&
+                    item.y + item.size > player.y
+                ) {
+                    // ПОЙМАЛИ!
+                    items.splice(i, 1);
+                    i--;
+                    score++;
+                    updateScore();
+                } else if (item.y > height) {
+                    // Упало мимо
+                    items.splice(i, 1);
+                    i--;
+                }
+            }
+
+            requestAnimationFrame(update);
+        }
+
+        function updateScore() {
+            const percentage = Math.min((score / maxScore) * 100, 100);
+            document.getElementById('progressBar').style.width = percentage + '%';
+            document.getElementById('progressText').innerText = `Любовь: ${Math.floor(percentage)}%`;
+
+            if (score >= maxScore) {
+                gameOver();
+            }
+        }
+
+        // --- УПРАВЛЕНИЕ ЭКРАНАМИ ---
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('scoreBoard').classList.remove('hidden');
+            gameRunning = true;
+            score = 0;
+            items = [];
+            spawnItem();
+            update();
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('scoreBoard').classList.add('hidden');
+            document.getElementById('questionScreen').classList.remove('hidden');
+            createConfetti(100); // Салют при победе
+        }
+
+        // --- ФИНАЛ (КНОПКИ) ---
+        const yesBtn = document.getElementById('yesBtn');
+        const noBtn = document.getElementById('noBtn');
+
+        yesBtn.addEventListener('click', () => {
+            document.getElementById('questionScreen').classList.add('hidden');
+            document.getElementById('successScreen').classList.remove('hidden');
+            createConfetti(200);
+            setInterval(() => createConfetti(50), 2000); // Вечный праздник
+        });
+
+        // Убегающая кнопка "Нет"
+        noBtn.addEventListener('mouseover', moveButton);
+        noBtn.addEventListener('touchstart', moveButton); // Для телефонов
+
+        function moveButton(e) {
+            e.preventDefault(); // Чтобы не нажалось
+            const x = Math.random() * (window.innerWidth - noBtn.offsetWidth - 40);
+            const y = Math.random() * (window.innerHeight - noBtn.offsetHeight - 40);
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = `${x}px`;
+            noBtn.style.top = `${y}px`;
+        }
+
+        // --- ЭФФЕКТ КОНФЕТТИ ---
+        function createConfetti(amount) {
+            for (let i = 0; i < amount; i++) {
+                const conf = document.createElement('div');
+                conf.classList.add('confetti');
+                conf.innerText = itemEmojis[Math.floor(Math.random() * itemEmojis.length)];
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = -10 + 'px';
+                conf.style.fontSize = Math.random() * 20 + 10 + 'px';
+                conf.style.animationDuration = Math.random() * 3 + 2 + 's';
+                document.body.appendChild(conf);
+                
+                // Удаляем через 5 секунд, чтобы не грузить память
+                setTimeout(() => conf.remove(), 5000);
+            }
+        }
+    </script>
+</body>
+</html>
